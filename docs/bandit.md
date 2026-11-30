@@ -119,7 +119,10 @@ annoyed. Every policy sees the same random draws (common random numbers).
 | **Best fixed threshold** | `send if p_click ≥ c`, best of c ∈ {0.04, …, 0.30} *in hindsight* |
 | **Never** | the floor (1.169 organic visits per reader-day) |
 
-![Contextual bandit across λ and V](bandit_grid.png)
+<picture>
+  <source media="(max-width: 700px)" srcset="bandit_grid_mobile.png">
+  <img src="bandit_grid.png" alt="Contextual bandit across λ and V">
+</picture>
 
 Reward relative to never pushing, per reader-day, over 13 weeks:
 
@@ -146,7 +149,10 @@ Reward relative to never pushing, per reader-day, over 13 weeks:
 
 ## What it learned
 
-![Contextual bandit at λ = 0.04, V = 5](bandit.png)
+<picture>
+  <source media="(max-width: 700px)" srcset="bandit_mobile.png">
+  <img src="bandit.png" alt="Contextual bandit at λ = 0.04, V = 5">
+</picture>
 
 Weights on the effect of sending, at λ = 0.04, V = 5:
 

@@ -28,8 +28,7 @@ database, has read 6 of the 10 pushes they opened that day.
 18 days with invented titles and abstracts, Pinned and Read. Its buttons only change
 the page, and it stores nothing. A profile is only ever seen by its reader; there's no public page.
 
-<img src="screens/demo-owner.png" width="300" alt="Demo profile: today's pinned push with Read, Pinned, Read with Today's read 2 of 3 and a grid of daily word art (newest first), pushes a day">
-<img src="screens/demo-owner-list.png" width="300" alt="Demo profile with Papier-mâché off: Today's read and Past reads as plain lists, most recently read first">
+<img src="screens/demo-owner.png" width="300" alt="Demo profile: today's pinned push with Read, Pinned, Read with Today's read 2 of 3 and a grid of daily word art (newest first)">
 
 With **Papier-mâché** on, the first 3 articles read each day (whenever they were pinned) make that
 day's word art: a common symbol or a dinosaur, taking turns, the same shape for everyone that day,
@@ -39,6 +38,10 @@ top (Today's read · 2 of 3), then past days, newest first. Today's unread part 
 stopped short shows the rest as a grey outline (Oct 19 · 2/3). With Papier-mâché off, Read is just
 two lists, Today's read and Past reads, most recently read first.
 
+<img src="screens/demo-owner-list.png" width="300" alt="Demo profile with Papier-mâché off: Today's read and Past reads as plain lists, most recently read first">
+
+*Papier-mâché off.*
+
 ## 4. Sharing a picture
 
 Tapping a picture makes it a sticker: the words on a white die-cut of the shape, with the pin in the
@@ -46,9 +49,17 @@ corner, as a PNG that looks the same in any chat. **Share** opens the share shee
 the image, and **Save** saves it (on a phone, through the share sheet's Save Image, into Photos). As you can see, the sticker is a cute, little e.e. cummings-esque / ascii word art / concrete poetry image that hopefully will encourage readers to engage with articles. An unfinished past day is the whole die-cut, blank where it wasn't read; today's shows only the part read so far.
 
 <img src="screens/share-sheet.png" width="300" alt="Share sheet: the snowman sticker with Share, Copy and Save">
-<img src="screens/sticker-brontosaurus.png" width="420" alt="Brontosaurus sticker made of the day's articles">
-<img src="screens/sticker-unfinished.png" width="320" alt="Oct 19 sticker, 2 of 3 read: words in part of the shape, the rest blank die-cut">
-<img src="screens/sticker-today.png" width="260" alt="Today's sticker, 2 of 3 read: only the part read so far">
+<img src="screens/sticker-brontosaurus.png" width="300" alt="Brontosaurus sticker made of the day's articles">
+
+*A finished day.*
+
+<img src="screens/sticker-unfinished.png" width="300" alt="Oct 19 sticker, 2 of 3 read: words in part of the shape, the rest blank die-cut">
+
+*An unfinished past day (Oct 19, 2 of 3).*
+
+<img src="screens/sticker-today.png" width="300" alt="Today's sticker, 2 of 3 read: only the part read so far">
+
+*Today so far (2 of 3).*
 
 ## Before the first push: the welcome page
 

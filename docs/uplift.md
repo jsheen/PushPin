@@ -186,7 +186,10 @@ y0(x) = P(return | no push) = p_return
 Y ~ Bernoulli(y0 + T · τ)
 ```
 
-![Uplift curves, GATES, and policies at the current budget](uplift.png)
+<picture>
+  <source media="(max-width: 700px)" srcset="uplift_mobile.png">
+  <img src="uplift.png" alt="Uplift curves, GATES, and policies at the current budget">
+</picture>
 
 **Average effect.** The true ATE is 0.053 (a push raises the chance of returning by 5.3 points).
 

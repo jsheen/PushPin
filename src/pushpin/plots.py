@@ -1,5 +1,13 @@
-"""Plots saved alongside the training outputs."""
+"""Plots saved alongside the training outputs.
 
+Wide multi-panel figures are also saved stacked (one panel per row) as `<name>_mobile.png`, which the
+docs serve on narrow screens through a `<picture>` source, since side-by-side panels shrunk to phone
+width can't be read.
+"""
+
+import functools
+import inspect
+import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -31,6 +39,29 @@ GROUPS = {
 SURFACE, TEXT, TEXT_MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 MODEL = "#2a78d6"  # categorical slot 1
 SECOND = "#eb6834"  # categorical slot 2
+MOBILE_WIDTH = 5.6  # inches for a stacked figure: 9 pt text stays about 8 px on a 390 px phone
+
+
+def mobile_path(path: Path) -> Path:
+    return path.with_name(f"{path.stem}_mobile{path.suffix}")
+
+
+def also_stacked(plot):
+    """Save the figure as drawn, then again stacked for phones at `mobile_path(path)`."""
+    sig = inspect.signature(plot)
+
+    @functools.wraps(plot)
+    def both(*args, **kwargs):
+        bound = sig.bind(*args, **kwargs)
+        plot(*bound.args, **bound.kwargs)
+        bound.arguments["path"] = mobile_path(Path(bound.arguments["path"]))
+        bound.arguments["stacked"] = True
+        plot(*bound.args, **bound.kwargs)
+    return both
+
+
+def _title(text: str, stacked: bool, width: int = 48) -> str:
+    return textwrap.fill(text, width) if stacked else text
 
 
 def plot_importance(importance: pd.Series, path: Path,
@@ -124,7 +155,8 @@ def plot_tradeoff(curves: pd.DataFrame, path: Path, friction: float) -> None:
     plt.close(fig)
 
 
-def plot_tuning(trials: pd.DataFrame, space: dict, metric: str, path: Path) -> None:
+@also_stacked
+def plot_tuning(trials: pd.DataFrame, space: dict, metric: str, path: Path, stacked: bool = False) -> None:
     """Validation metric against each tuned parameter, one panel per parameter.
 
     A flat cloud means the parameter barely matters; a trend means it does. The config's own
@@ -133,9 +165,9 @@ def plot_tuning(trials: pd.DataFrame, space: dict, metric: str, path: Path) -> N
     """
     col = f"valid_{metric}"
     names = list(space)
-    ncols = 4
+    ncols = 2 if stacked else 4
     nrows = -(-len(names) // ncols)
-    fig, axes = plt.subplots(nrows, ncols, figsize=(3.2 * ncols, 2.8 * nrows + 0.8), facecolor=SURFACE,
+    fig, axes = plt.subplots(nrows, ncols, figsize=((2.8 if stacked else 3.2) * ncols, 2.8 * nrows + 0.8), facecolor=SURFACE,
                              sharey=True, squeeze=False)
     best = trials[trials["chosen"]].iloc[0] if "chosen" in trials else trials.loc[trials[col].idxmax()]
     config = trials[trials["trial"] == 0].iloc[0]
@@ -168,24 +200,26 @@ def plot_tuning(trials: pd.DataFrame, space: dict, metric: str, path: Path) -> N
     (axes.flat[-1] if len(names) % ncols else fig).legend(handles, labels, loc="center", frameon=False,
                                                           labelcolor=TEXT, fontsize=9)
 
+    head = 0.75 if stacked else 0.5  # inches above the panels for the title and subtitle
     fig.suptitle("PushPin XGBoost click model: hyperparameter tuning", x=0.01, ha="left",
                  color=TEXT, fontsize=13, fontweight="bold")
-    fig.text(0.01, 1 - 0.55 / fig.get_figheight(),
-             f"{len(trials) - 1} trials after the config params; a flat cloud means the parameter "
-             "barely matters", color=TEXT_MUTED, fontsize=9)
-    fig.tight_layout(rect=(0, 0, 1, 1 - 0.5 / fig.get_figheight()))
+    fig.text(0.01, 1 - (head + 0.05) / fig.get_figheight(),
+             _title(f"{len(trials) - 1} trials after the config params; a flat cloud means the parameter "
+                    "barely matters", stacked, 70), color=TEXT_MUTED, fontsize=9, va="top" if stacked else "baseline")
+    fig.tight_layout(rect=(0, 0, 1, 1 - (head + 0.2 * stacked) / fig.get_figheight()))
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
 
 
-def _style(ax, title: str, subtitle: str) -> None:
+def _style(ax, title: str, subtitle: str, stacked: bool = False) -> None:
     ax.grid(color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
     ax.tick_params(axis="both", length=0, colors=TEXT_MUTED)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_title(title, loc="left", color=TEXT, fontsize=13, fontweight="bold", pad=28)
-    ax.text(0, 1.035, subtitle, transform=ax.transAxes, color=TEXT_MUTED, fontsize=9)
+    lines = textwrap.wrap(subtitle, 60) if stacked else [subtitle]
+    ax.set_title(title, loc="left", color=TEXT, fontsize=13, fontweight="bold", pad=28 + 12 * (len(lines) - 1))
+    ax.text(0, 1.035, "\n".join(lines), transform=ax.transAxes, color=TEXT_MUTED, fontsize=9)
 
 
 def plot_calibration(y: np.ndarray, raw: np.ndarray, calibrated: np.ndarray, path: Path) -> None:
@@ -285,10 +319,16 @@ def plot_exploration(summary: pd.DataFrame, path: Path, rare: float, follow_up_h
     plt.close(fig)
 
 
-def plot_fatigue(table: pd.DataFrame, path: Path, n_users: int, min_impressions: int) -> None:
+@also_stacked
+def plot_fatigue(table: pd.DataFrame, path: Path, n_users: int, min_impressions: int,
+                 stacked: bool = False) -> None:
     """Fatigue index by recent and cumulative exposure, as two panels on one y-scale."""
     views = list(dict.fromkeys(table["view"]))
-    fig, axes = plt.subplots(1, len(views), figsize=(10, 5.2), sharey=True, facecolor=SURFACE)
+    if stacked:
+        fig, axes = plt.subplots(len(views), 1, figsize=(MOBILE_WIDTH, 4.4 * len(views) + 1.2), sharey=True,
+                                 facecolor=SURFACE)
+    else:
+        fig, axes = plt.subplots(1, len(views), figsize=(10, 5.2), sharey=True, facecolor=SURFACE)
     lo, hi = table["lo"].min(), table["hi"].max()
     pad = (hi - lo) * 0.25
     for ax, view in zip(axes, views):
@@ -308,12 +348,23 @@ def plot_fatigue(table: pd.DataFrame, path: Path, n_users: int, min_impressions:
         ax.tick_params(axis="both", length=0, colors=TEXT_MUTED)
         for spine in ax.spines.values():
             spine.set_visible(False)
-    axes[0].set_ylabel("Clicks vs. the user's usual (dashed 1.00 = usual)", color=TEXT_MUTED)
-    fig.suptitle("Fatigue: engagement after recent and cumulative exposure", x=0.07, ha="left",
-                 color=TEXT, fontsize=13, fontweight="bold", y=0.96)
-    fig.text(0.07, 0.885, f"MIND, Nov 9–14 2019; {n_users:,} users with {min_impressions}+ impressions; "
-             "adjusted for impression size; 95% CIs resample users", color=TEXT_MUTED, fontsize=9)
-    fig.subplots_adjust(left=0.08, right=0.98, top=0.84, bottom=0.17, wspace=0.1)
+    subtitle = (f"MIND, Nov 9–14 2019; {n_users:,} users with {min_impressions}+ impressions; "
+                "adjusted for impression size; 95% CIs resample users")
+    if stacked:
+        for ax in axes:
+            ax.set_ylabel("Clicks vs. the user's usual", color=TEXT_MUTED)
+            ax.yaxis.set_tick_params(labelleft=True)
+        fig.suptitle(_title("Fatigue: engagement after recent and cumulative exposure", True), x=0.02, ha="left",
+                     color=TEXT, fontsize=13, fontweight="bold", y=0.995, va="top")
+        fig.text(0.02, 1 - 0.75 / fig.get_figheight(), _title(subtitle + " (dashed 1.00 = usual)", True, 70),
+                 color=TEXT_MUTED, fontsize=9, va="top")
+        fig.tight_layout(rect=(0, 0, 1, 1 - 1.15 / fig.get_figheight()), h_pad=2)
+    else:
+        axes[0].set_ylabel("Clicks vs. the user's usual (dashed 1.00 = usual)", color=TEXT_MUTED)
+        fig.suptitle("Fatigue: engagement after recent and cumulative exposure", x=0.07, ha="left",
+                     color=TEXT, fontsize=13, fontweight="bold", y=0.96)
+        fig.text(0.07, 0.885, subtitle, color=TEXT_MUTED, fontsize=9)
+        fig.subplots_adjust(left=0.08, right=0.98, top=0.84, bottom=0.17, wspace=0.1)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
 
@@ -326,9 +377,10 @@ def _clean(ax) -> None:
         spine.set_visible(False)
 
 
-def _panel_title(ax, title: str, subtitle: str) -> None:
-    ax.set_title(title, loc="left", color=TEXT, fontsize=11, fontweight="bold", pad=22)
-    ax.text(0, 1.03, subtitle, transform=ax.transAxes, color=TEXT_MUTED, fontsize=8.5)
+def _panel_title(ax, title: str, subtitle: str, stacked: bool = False) -> None:
+    lines = textwrap.wrap(subtitle, 64) if stacked else [subtitle]
+    ax.set_title(title, loc="left", color=TEXT, fontsize=11, fontweight="bold", pad=22 + 11 * (len(lines) - 1))
+    ax.text(0, 1.03, "\n".join(lines), transform=ax.transAxes, color=TEXT_MUTED, fontsize=8.5)
 
 
 def plot_reach(pushes: pd.DataFrame, daily: pd.DataFrame, published_share: dict, n_users: int,
@@ -432,9 +484,15 @@ UPLIFT_STYLE = {  # policy -> (color, linestyle); categorical slots in fixed ord
 }
 
 
-def plot_uplift(curves: pd.DataFrame, gates: pd.DataFrame, policies: pd.DataFrame, path: Path) -> None:
+@also_stacked
+def plot_uplift(curves: pd.DataFrame, gates: pd.DataFrame, policies: pd.DataFrame, path: Path,
+                stacked: bool = False) -> None:
     """Three panels: uplift (Qini) curves, GATES by tau_hat quintile, and each policy at the current budget."""
-    fig, axes = plt.subplots(1, 3, figsize=(16, 5.2), facecolor=SURFACE, gridspec_kw={"width_ratios": [1.25, 1, 1.15]})
+    if stacked:
+        fig, axes = plt.subplots(3, 1, figsize=(MOBILE_WIDTH, 15), facecolor=SURFACE)
+    else:
+        fig, axes = plt.subplots(1, 3, figsize=(16, 5.2), facecolor=SURFACE,
+                                 gridspec_kw={"width_ratios": [1.25, 1, 1.15]})
     for ax in axes:
         ax.set_facecolor(SURFACE)
 
@@ -452,9 +510,12 @@ def plot_uplift(curves: pd.DataFrame, gates: pd.DataFrame, policies: pd.DataFram
     ax.axvline(budget, color=GRID, linewidth=1.5, zorder=0)
     ax.annotate("current budget", (budget, ax.get_ylim()[1]), xytext=(4, -12), textcoords="offset points",
                 color=TEXT_MUTED, fontsize=8)
-    _style(ax, "Uplift curves", "Extra returns per 1,000 decisions, pushing the top share by each ranking")
+    _style(ax, "Uplift curves", "Extra returns per 1,000 decisions, pushing the top share by each ranking", stacked)
     ax.set_xlabel("Share of decisions pushed", color=TEXT_MUTED)
-    ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="lower right")
+    if stacked:  # the narrow panel has no empty corner, so the legend goes below it
+        ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2)
+    else:
+        ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="lower right")
 
     ax = axes[1]
     x = gates["group"].to_numpy()
@@ -463,7 +524,7 @@ def plot_uplift(curves: pd.DataFrame, gates: pd.DataFrame, policies: pd.DataFram
     ax.scatter(x + 0.08, gates["true_effect"], marker="D", s=40, color=TEXT, label="True effect", zorder=3)
     ax.axhline(0, color=TEXT_MUTED, linewidth=1)
     ax.set_xticks(x, [f"Q{g}" for g in x])
-    _style(ax, "GATES", "Effect within quintiles of the DR-learner's tau_hat")
+    _style(ax, "GATES", "Effect within quintiles of the DR-learner's tau_hat", stacked)
     ax.set_xlabel("tau_hat quintile (Q5 = largest predicted effect)", color=TEXT_MUTED)
     ax.set_ylabel("Push effect on return probability", color=TEXT_MUTED)
     ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="upper left")
@@ -479,12 +540,12 @@ def plot_uplift(curves: pd.DataFrame, gates: pd.DataFrame, policies: pd.DataFram
     ax.set_yticks(y, p["policy"], color=TEXT, fontsize=9)
     ax.axvline(0, color=TEXT_MUTED, linewidth=1)
     ax.set_xlim(right=1.45 * (p["dr_estimate_per_1000"] + 1.96 * p["dr_se_per_1000"]).max())
-    _style(ax, "Policies at the current budget", "Extra returns per 1,000 pushes (same number of pushes)")
+    _style(ax, "Policies at the current budget", "Extra returns per 1,000 pushes (same number of pushes)", stacked)
     ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="upper right")
 
-    fig.suptitle("PushPin uplift: doubly robust estimates on the semi-synthetic NYT simulation", x=0.01, ha="left",
-                 color=TEXT, fontsize=13, fontweight="bold")
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.suptitle(_title("PushPin uplift: doubly robust estimates on the semi-synthetic NYT simulation", stacked),
+                 x=0.01, ha="left", color=TEXT, fontsize=13, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.65 / fig.get_figheight() if stacked else 0.94), h_pad=2.5)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
 
@@ -492,10 +553,14 @@ def plot_uplift(curves: pd.DataFrame, gates: pd.DataFrame, policies: pd.DataFram
 BANDIT_COLORS = [MODEL, SECOND, "#1baf7a"]  # bandit, breaking, best threshold (categorical order); never in ink
 
 
+@also_stacked
 def plot_bandit(weekly: pd.DataFrame, hours: pd.DataFrame, coefficients: pd.DataFrame, table: pd.DataFrame,
-                shown: list[str], lam: float, V: float, path: Path) -> None:
+                shown: list[str], lam: float, V: float, path: Path, stacked: bool = False) -> None:
     """Three panels: reward vs never pushing by week, pushes by hour of day, the learned effect weights."""
-    fig, axes = plt.subplots(1, 3, figsize=(17, 5.4), facecolor=SURFACE, gridspec_kw={"width_ratios": [1.2, 1, 1]})
+    if stacked:
+        fig, axes = plt.subplots(3, 1, figsize=(MOBILE_WIDTH, 15), facecolor=SURFACE)
+    else:
+        fig, axes = plt.subplots(1, 3, figsize=(17, 5.4), facecolor=SURFACE, gridspec_kw={"width_ratios": [1.2, 1, 1]})
     styles = {name: (BANDIT_COLORS[i], "-") for i, name in enumerate(shown[:3])} | {shown[3]: (TEXT_MUTED, "--")}
 
     ax = axes[0]
@@ -512,7 +577,7 @@ def plot_bandit(weekly: pd.DataFrame, hours: pd.DataFrame, coefficients: pd.Data
     ax.set_ylabel("Reward per reader-day, minus never pushing", color=TEXT_MUTED)
     breaking = table.loc[table["policy"] == shown[1], "reward_vs_never"].item()
     _panel_title(ax, "Reward by week, minus never pushing",
-                 f"sessions − {lam:g}·pushes − {V:g}·opt-outs; breaking ({breaking:+.2f}) is off the scale")
+                 f"sessions − {lam:g}·pushes − {V:g}·opt-outs; breaking ({breaking:+.2f}) is off the scale", stacked)
     ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="lower right")
 
     ax = axes[1]
@@ -525,7 +590,7 @@ def plot_bandit(weekly: pd.DataFrame, hours: pd.DataFrame, coefficients: pd.Data
     ax.set_xlabel("Hour of day (New York)", color=TEXT_MUTED)
     ax.set_ylim(bottom=0)
     ax.set_ylabel("Pushes per reader-day at this hour", color=TEXT_MUTED)
-    _panel_title(ax, "When each policy pushes", "Breaking sends at every slot")
+    _panel_title(ax, "When each policy pushes", "Breaking sends at every slot", stacked)
     ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="center right")
 
     ax = axes[2]
@@ -538,13 +603,13 @@ def plot_bandit(weekly: pd.DataFrame, hours: pd.DataFrame, coefficients: pd.Data
     ax.set_yticks(y, c["feature"], color=TEXT, fontsize=9)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     ax.set_xlabel("Weight (mean, 95% interval)", color=TEXT_MUTED)
-    _panel_title(ax, "What the bandit learned", "Effect of sending; send when the total is > 0")
+    _panel_title(ax, "What the bandit learned", "Effect of sending; send when the total is > 0", stacked)
 
     best = table.loc[table["policy"] == shown[0]].iloc[0]
-    fig.suptitle(f"PushPin contextual bandit on the NYT simulation: {best['pushes_per_reader_day']:.2f} pushes/reader-day, "
-                 f"{100 * best['opted_out_share']:.1f}% opted out", x=0.01, ha="left", color=TEXT, fontsize=13,
-                 fontweight="bold")
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.suptitle(_title(f"PushPin contextual bandit on the NYT simulation: {best['pushes_per_reader_day']:.2f} "
+                        f"pushes/reader-day, {100 * best['opted_out_share']:.1f}% opted out", stacked),
+                 x=0.01, ha="left", color=TEXT, fontsize=13, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.65 / fig.get_figheight() if stacked else 0.94), h_pad=2.5)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
 
@@ -552,14 +617,16 @@ def plot_bandit(weekly: pd.DataFrame, hours: pd.DataFrame, coefficients: pd.Data
 V_SHADES = ["#9ec5f4", "#2a78d6", "#0d3f7f"]  # one hue, light to dark: V is ordered (small to large opt-out price)
 
 
-def plot_bandit_grid(grid: pd.DataFrame, path: Path) -> None:
+@also_stacked
+def plot_bandit_grid(grid: pd.DataFrame, path: Path, stacked: bool = False) -> None:
     """The comparison at every (lambda, V): reward vs never pushing, and pushes per reader-day."""
     bandit = grid[grid["policy"] == "contextual bandit"]
     best = grid[grid["best_threshold"]]
     breaking = grid[grid["policy"] == "breaking"]["reward_vs_never"]
     lams = sorted(grid["lambda"].unique())
     x = np.arange(len(lams))
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5), facecolor=SURFACE)
+    fig, axes = plt.subplots(*((2, 1) if stacked else (1, 2)), figsize=(MOBILE_WIDTH, 10.5) if stacked else (13, 5),
+                             facecolor=SURFACE)
     for ax, col, title, sub in (
             (axes[0], "reward_vs_never", "Reward vs never pushing",
              f"Per reader-day. Breaking is off the scale: {breaking.max():+.2f} to {breaking.min():+.2f}"),
@@ -575,10 +642,10 @@ def plot_bandit_grid(grid: pd.DataFrame, path: Path) -> None:
         ax.set_xticks(x, [f"λ = {lam:g}" for lam in lams])
         ax.grid(color=GRID, linewidth=0.8)
         ax.set_xlabel("Cost of one push, in sessions", color=TEXT_MUTED)
-        _panel_title(ax, title, sub)
+        _panel_title(ax, title, sub, stacked)
         ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="upper right")
-    fig.suptitle("Contextual bandit across the two prices (V = cost of a reader turning notifications off)",
-                 x=0.01, ha="left", color=TEXT, fontsize=13, fontweight="bold")
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.suptitle(_title("Contextual bandit across the two prices (V = cost of a reader turning notifications off)",
+                        stacked), x=0.01, ha="left", color=TEXT, fontsize=13, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.65 / fig.get_figheight() if stacked else 0.93), h_pad=2.5)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)

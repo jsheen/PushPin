@@ -147,3 +147,7 @@ Each run writes to `outputs/<run>/` (`output.dir` or `--output-dir`, default `ou
 
 Also `outputs/analysis/`, `outputs/nyt-sim/` (and `nyt-sim-6slot/`, `nyt-sim-8slot/`),
 `outputs/uplift/sim/`, `outputs/bandit/` and `outputs/notifier/pushes.db`.
+
+Wide multi-panel charts (`tuning`, `fatigue`, `uplift`, `bandit`, `bandit_grid`) are also saved
+stacked as `<name>_mobile.png`. Copy both into `docs/`: each doc embeds the chart in a `<picture>`
+that serves the stacked copy on screens up to 700 px wide.

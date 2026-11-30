@@ -268,7 +268,10 @@ for impressions of that size (MIND's logging inflates small ones), scaled by the
 actual-to-expected ratio. The index is actual ÷ expected clicks: 1.00 = usual, below = fatigued.
 Users with 5+ impressions (9,725); 95% CIs resample users.
 
-![Fatigue](fatigue.png)
+<picture>
+  <source media="(max-width: 700px)" srcset="fatigue_mobile.png">
+  <img src="fatigue.png" alt="Fatigue">
+</picture>
 
 Engagement vs. a user's usual, by impressions in the previous 24 h: **1.019** (none), 0.994 (1),
 0.997 (2), 0.991 (3–4), **0.983** (5+). By impressions earlier in the week: 1.016 (none), 0.994
@@ -422,7 +425,10 @@ paired CIs exclude zero (one seed each, so run-to-run variance isn't covered).
 the other three had no effect. Deep trees (8–10), `subsample` below 0.8 and heavy `reg_lambda` or
 `gamma` hurt.
 
-![Hyperparameter tuning: validation group AUC against each parameter](tuning.png)
+<picture>
+  <source media="(max-width: 700px)" srcset="tuning_mobile.png">
+  <img src="tuning.png" alt="Hyperparameter tuning: validation group AUC against each parameter">
+</picture>
 
 **Limitation.** The final GP fit an almost-zero noise term, so "highest predicted" equaled
 "highest observed" and gave no protection against a lucky trial (the test-day gain suggests it
