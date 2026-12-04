@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" width="900" height="470" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs>
+<rect width="900" height="470" fill="#ffffff"/>
+<path d="M299,112 Q335,95 398,95" fill="none" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M500,95 Q565,95 599,111" fill="none" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M687,174 Q722,211 730,241" fill="none" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M698,321 Q623,361 501,385" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<path d="M401,385 Q277,361 204,322" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<path d="M169,243 Q178,211 212,176" fill="none" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M131,103 Q168,112 196,120" fill="none" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M450,345 Q450,320 450,289" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<path d="M413,225 Q350,190 299,162" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<circle cx="250" cy="135" r="52" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="250" y="132" text-anchor="middle" font-size="14" font-weight="600" fill="#222">Score</text>
+<text x="250" y="150" text-anchor="middle" font-size="12" fill="#555">XGBoost P(click)</text>
+<circle cx="450" cy="95" r="48" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="450" y="92" text-anchor="middle" font-size="14" font-weight="600" fill="#222">Pick</text>
+<text x="450" y="110" text-anchor="middle" font-size="12" fill="#555">+ novelty</text>
+<circle cx="650" cy="135" r="52" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="650" y="132" text-anchor="middle" font-size="14" font-weight="600" fill="#222">Send?</text>
+<text x="650" y="150" text-anchor="middle" font-size="12" fill="#555">fixed rule</text>
+<circle cx="745" cy="295" r="52" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="745" y="292" text-anchor="middle" font-size="14" font-weight="600" fill="#222">Push</text>
+<text x="745" y="310" text-anchor="middle" font-size="12" fill="#555">ntfy to phone</text>
+<circle cx="450" cy="395" r="48" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="450" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="#222">Log</text>
+<text x="450" y="410" text-anchor="middle" font-size="12" fill="#555">pushes, taps</text>
+<circle cx="155" cy="295" r="52" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="155" y="292" text-anchor="middle" font-size="14" font-weight="600" fill="#222">Reader</text>
+<text x="155" y="310" text-anchor="middle" font-size="12" fill="#555">history, profile</text>
+<circle cx="85" cy="90" r="46" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="85" y="87" text-anchor="middle" font-size="14" font-weight="600" fill="#222">New articles</text>
+<text x="85" y="105" text-anchor="middle" font-size="12" fill="#555">NYT RSS</text>
+<circle cx="450" cy="245" r="40" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="450" y="250" text-anchor="middle" font-size="13" font-weight="600" fill="#222">Retrain</text>
+<text x="450" y="28" text-anchor="middle" font-size="12" fill="#888">every 2 hours, 7am–9pm</text>
+<text x="718" y="105" text-anchor="start" font-size="12" fill="#888">no → skip this slot</text>
+<line x1="860" y1="200" x2="790" y2="262" stroke="#666" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+<text x="860" y="190" text-anchor="end" font-size="12" fill="#666">editorial override</text>
+<text x="155" y="385" text-anchor="middle" font-size="12" fill="#888">taps update history</text>
+<text x="155" y="400" text-anchor="middle" font-size="12" fill="#888">by next slot</text>
+<text x="470" y="320" text-anchor="start" font-size="12" fill="#888">scheduled,</text>
+<text x="470" y="334" text-anchor="start" font-size="12" fill="#888">quality-gated</text>
+</svg>

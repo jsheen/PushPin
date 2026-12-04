@@ -8,6 +8,8 @@ Built as final project for AC215: MLOps and LLMOps: Production AI Systems at Har
 
 ## How it works
 
+![How pushPin works: every two hours new NYT articles and the reader's history are scored, one article is picked, a send rule decides whether to push, and every push and tap is logged to update the reader's history and retrain the model](docs/how-it-works.svg)
+
 An XGBoost model trained on the [Microsoft News Dataset (MIND)](https://msnews.github.io/)
 predicts `P(click | user, article, time slot)`. Features include past engagement, article
 embeddings in a [Chroma](https://www.trychroma.com/) vector database, and Claude-written reader
